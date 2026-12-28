@@ -1,0 +1,45 @@
+
+[
+  {
+    "appliance": "ac",
+    "service": "General servicing",
+    "price": 499,
+    "currency": "INR",
+    "note": "Illustrative demo price only"
+  },
+  {
+    "appliance": "ac",
+    "service": "Gas refill",
+    "price": 2500,
+    "currency": "INR",
+    "note": "Illustrative demo price only"
+  },
+  {
+    "appliance": "washing_machine",
+    "service": "Repair",
+    "price": 399,
+    "currency": "INR",
+    "note": "Illustrative demo price only"
+  },
+  {
+    "appliance": "washing_machine",
+    "service": "Installation",
+    "price": 599,
+    "currency": "INR",
+    "note": "Illustrative demo price only"
+  },
+  {
+    "appliance": "refrigerator",
+    "service": "Repair",
+    "price": 499,
+    "currency": "INR",
+    "note": "Illustrative demo price only"
+  },
+  {
+    "appliance": "refrigerator",
+    "service": "Gas refill",
+    "price": 2000,
+    "currency": "INR",
+    "note": "Illustrative demo price only"
+  }
+]

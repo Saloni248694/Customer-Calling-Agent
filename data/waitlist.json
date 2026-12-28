@@ -1,0 +1,49 @@
+{
+  "visit_date": "2026-12-28",
+  "waitlist": [
+    {
+      "id": 1,
+      "name": "Pooja Deshmukh",
+      "phone": "+91-9000000011",
+      "language": "hi",
+      "address": "17 School Lane, Sion",
+      "appliance": "washing_machine",
+      "priority": 1,
+      "preferred_slot": "16:00-18:00",
+      "status": "waiting"
+    },
+    {
+      "id": 2,
+      "name": "Farhan Ali",
+      "phone": "+91-9000000012",
+      "language": "en",
+      "address": "9 Orchard Road, Wadala",
+      "appliance": "ac",
+      "priority": 2,
+      "preferred_slot": "16:00-18:00",
+      "status": "waiting"
+    },
+    {
+      "id": 3,
+      "name": "Lakshmi Rao",
+      "phone": "+91-9000000013",
+      "language": "hi",
+      "address": "33 Bridge Road, Mahim",
+      "appliance": "refrigerator",
+      "priority": 3,
+      "preferred_slot": "14:00-16:00",
+      "status": "waiting"
+    },
+    {
+      "id": 4,
+      "name": "Nikhil Bose",
+      "phone": "+91-9000000014",
+      "language": "en",
+      "address": "2 Park Avenue, Worli",
+      "appliance": "ac",
+      "priority": 4,
+      "preferred_slot": "09:00-11:00",
+      "status": "waiting"
+    }
+  ]
+}

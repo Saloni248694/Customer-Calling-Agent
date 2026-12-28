@@ -1,0 +1,125 @@
+{
+  "visit_date": "2026-12-28",
+  "customers": [
+    {
+      "id": 1,
+      "name": "Ananya Iyer",
+      "phone": "+91-9000000001",
+      "language": "en",
+      "address": "14 Palm Street, Andheri East",
+      "appliance": "ac",
+      "technician_id": 1,
+      "slot": "09:00-11:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 2,
+      "name": "Rohan Mehta",
+      "phone": "+91-9000000002",
+      "language": "hi",
+      "address": "22 Lake View, Powai",
+      "appliance": "refrigerator",
+      "technician_id": 1,
+      "slot": "11:00-13:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 3,
+      "name": "Priya Nair",
+      "phone": "+91-9000000003",
+      "language": "en",
+      "address": "8 Hill Road, Bandra West",
+      "appliance": "ac",
+      "technician_id": 1,
+      "slot": "14:00-16:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 4,
+      "name": "Vikram Joshi",
+      "phone": "+91-9000000004",
+      "language": "hi",
+      "address": "51 Station Road, Dadar",
+      "appliance": "washing_machine",
+      "technician_id": 2,
+      "slot": "09:00-11:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 5,
+      "name": "Sana Qureshi",
+      "phone": "+91-9000000005",
+      "language": "en",
+      "address": "3 Garden Lane, Matunga",
+      "appliance": "refrigerator",
+      "technician_id": 2,
+      "slot": "11:00-13:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 6,
+      "name": "Arjun Reddy",
+      "phone": "+91-9000000006",
+      "language": "hi",
+      "address": "19 Market Yard, Kurla",
+      "appliance": "washing_machine",
+      "technician_id": 2,
+      "slot": "14:00-16:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 7,
+      "name": "Meera Kapoor",
+      "phone": "+91-9000000007",
+      "language": "en",
+      "address": "40 River Park, Chembur",
+      "appliance": "refrigerator",
+      "technician_id": 2,
+      "slot": "16:00-18:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 8,
+      "name": "Kabir Khan",
+      "phone": "+91-9000000008",
+      "language": "hi",
+      "address": "6 Temple Street, Ghatkopar",
+      "appliance": "ac",
+      "technician_id": 3,
+      "slot": "09:00-11:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 9,
+      "name": "Divya Menon",
+      "phone": "+91-9000000009",
+      "language": "en",
+      "address": "27 College Road, Vile Parle",
+      "appliance": "washing_machine",
+      "technician_id": 3,
+      "slot": "11:00-13:00",
+      "status": "scheduled",
+      "do_not_call": false
+    },
+    {
+      "id": 10,
+      "name": "Ishaan Gupta",
+      "phone": "+91-9000000010",
+      "language": "hi",
+      "address": "11 Coastal Drive, Juhu",
+      "appliance": "ac",
+      "technician_id": 3,
+      "slot": "16:00-18:00",
+      "status": "scheduled",
+      "do_not_call": false
+    }
+  ]
+}
