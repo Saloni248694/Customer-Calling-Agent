@@ -1,122 +1,42 @@
 
 import streamlit as st
 import pandas as pd
+
 from app.graph.workflow import run_workflow
+from app.graph.storage import get_available_appointments
+
 
 # --------------------------------------------------
 # Page configuration
 # --------------------------------------------------
+
 st.set_page_config(
     page_title="Customer Calling Agent",
     page_icon="📞",
-    layout="wide"
+    layout="wide",
 )
 
+
 # --------------------------------------------------
-# Demo data
-# These will be replaced with database records later.
+# Session state
 # --------------------------------------------------
 
-calls = [
-    {
-        "Customer": "Rahul Sharma",
-        "Phone": "XXXXXX1234",
-        "Response": "Confirmed",
-        "Call Status": "Answered",
-        "Language": "English",
-        "Technician": "Technician 1",
-        "Time Slot": "10:00 AM"
-    },
-    {
-        "Customer": "Priya Verma",
-        "Phone": "XXXXXX2345",
-        "Response": "Reschedule",
-        "Call Status": "Answered",
-        "Language": "Hindi",
-        "Technician": "Technician 2",
-        "Time Slot": "12:00 PM"
-    },
-    {
-        "Customer": "Amit Patel",
-        "Phone": "XXXXXX3456",
-        "Response": "No response",
-        "Call Status": "No Answer",
-        "Language": "English",
-        "Technician": "Not assigned",
-        "Time Slot": "Not assigned"
-    },
-    {
-        "Customer": "Sneha Gupta",
-        "Phone": "XXXXXX4567",
-        "Response": "Human handoff",
-        "Call Status": "Answered",
-        "Language": "Hindi",
-        "Technician": "Pending",
-        "Time Slot": "Pending"
-    },
-    {
-        "Customer": "Vikas Singh",
-        "Phone": "XXXXXX5678",
-        "Response": "Cancelled",
-        "Call Status": "Answered",
-        "Language": "English",
-        "Technician": "Not assigned",
-        "Time Slot": "Not assigned"
-    },
-    {
-        "Customer": "Anjali Mehta",
-        "Phone": "XXXXXX6789",
-        "Response": "Confirmed",
-        "Call Status": "Answered",
-        "Language": "Hindi",
-        "Technician": "Technician 1",
-        "Time Slot": "02:00 PM"
-    },
-    {
-        "Customer": "Rohit Verma",
-        "Phone": "XXXXXX7890",
-        "Response": "Reschedule",
-        "Call Status": "Answered",
-        "Language": "English",
-        "Technician": "Technician 2",
-        "Time Slot": "03:00 PM"
-    },
-    {
-        "Customer": "Neha Kapoor",
-        "Phone": "XXXXXX8901",
-        "Response": "Confirmed",
-        "Call Status": "Answered",
-        "Language": "English",
-        "Technician": "Technician 3",
-        "Time Slot": "10:00 AM"
-    },
-    {
-        "Customer": "Arjun Malhotra",
-        "Phone": "XXXXXX9012",
-        "Response": "No response",
-        "Call Status": "No Answer",
-        "Language": "Hindi",
-        "Technician": "Not assigned",
-        "Time Slot": "Not assigned"
-    },
-    {
-        "Customer": "Pooja Nair",
-        "Phone": "XXXXXX0123",
-        "Response": "Human handoff",
-        "Call Status": "Answered",
-        "Language": "English",
-        "Technician": "Pending",
-        "Time Slot": "Pending"
-    }
-]
+if "last_result" not in st.session_state:
+    st.session_state.last_result = None
 
+if "last_action" not in st.session_state:
+    st.session_state.last_action = None
 
-df = pd.DataFrame(calls)
+if "last_appointment_id" not in st.session_state:
+    st.session_state.last_appointment_id = None
+
 
 # --------------------------------------------------
 # Sidebar
 # --------------------------------------------------
+
 st.sidebar.title("📞 Calling Agent")
+
 page = st.sidebar.radio(
     "Navigation",
     [
@@ -124,252 +44,826 @@ page = st.sidebar.radio(
         "Call Simulator",
         "Call History",
         "Technician Schedule",
-        "Human Handoff"
-    ]
+        "Human Handoff",
+        "RAG Testing",
+    ],
 )
 
-st.sidebar.caption("Customer Calling Agent — Demo Dashboard")
+st.sidebar.caption(
+    "Customer Calling Agent — Database Connected"
+)
+
 
 # --------------------------------------------------
-# Dashboard page
+# Database helper
 # --------------------------------------------------
+
+def load_appointments():
+
+    try:
+        return get_available_appointments()
+
+    except Exception as error:
+        st.error(
+            f"PostgreSQL error: {error}"
+        )
+        return None
+
+
+# --------------------------------------------------
+# Dashboard
+# --------------------------------------------------
+
 if page == "Dashboard":
 
-    st.title("📊 Customer Calling Agent Dashboard")
-    st.caption("Monitor customer calls and repair visit confirmations.")
+    st.title("📊 Customer Calling Agent")
 
-    total_calls = len(df)
-    confirmed = len(df[df["Response"] == "Confirmed"])
-    cancelled = len(df[df["Response"] == "Cancelled"])
-    rescheduled = len(df[df["Response"] == "Reschedule"])
-    handoff = len(df[df["Response"] == "Human handoff"])
-    no_answer = len(df[df["Call Status"] == "No Answer"])
+    st.caption(
+        "AI-powered repair appointment confirmation system."
+    )
 
-    col1, col2, col3 = st.columns(3)
+    appointments = load_appointments()
 
-    col1.metric("Total Calls", total_calls)
-    col2.metric("Confirmed Visits", confirmed)
-    col3.metric("Cancelled Visits", cancelled)
+    if appointments is None:
+        st.stop()
 
-    col4, col5, col6 = st.columns(3)
+    if not appointments:
+        st.warning(
+            "No appointments found in PostgreSQL."
+        )
+        st.info(
+            "Add customer and appointment records "
+            "to your database first."
+        )
+        st.stop()
 
-    col4.metric("Reschedule Requests", rescheduled)
-    col5.metric("No Answer", no_answer)
-    col6.metric("Human Handoffs", handoff)
+    df = pd.DataFrame(appointments)
+
+    total = len(df)
+
+    confirmed = (
+        df["status"] == "confirmed"
+    ).sum()
+
+    cancelled = (
+        df["status"] == "cancelled"
+    ).sum()
+
+    rescheduled = (
+        df["status"] == "rescheduled"
+    ).sum()
+
+    handoff = (
+        df["status"] == "escalated"
+    ).sum()
+
+    no_answer = (
+        df["status"] == "no_answer"
+    ).sum()
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Total Appointments", total)
+    c2.metric("Confirmed", int(confirmed))
+    c3.metric("Cancelled", int(cancelled))
+
+    c4, c5, c6 = st.columns(3)
+
+    c4.metric("Rescheduled", int(rescheduled))
+    c5.metric("No Answer", int(no_answer))
+    c6.metric("Human Handoff", int(handoff))
 
     st.divider()
 
-    st.subheader("Call Response Summary")
+    st.subheader("Appointment Status Summary")
 
-    response_counts = df["Response"].value_counts()
-    st.bar_chart(response_counts)
+    st.bar_chart(
+        df["status"].value_counts()
+    )
 
-    st.subheader("Recent Call Activity")
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.subheader("Database Appointment Records")
 
+    st.dataframe(
+        df,
+        width="stretch",
+        hide_index=True,
+    )
 
 
 # --------------------------------------------------
-# Call Simulator - Live LangGraph Integration
+# Call Simulator
 # --------------------------------------------------
+
 elif page == "Call Simulator":
 
     st.title("📞 Customer Calling Simulator")
 
     st.write(
-        "Select a customer and simulate their response "
-        "to the automated calling agent."
+        "Simulate customer responses and execute "
+        "the actual LangGraph workflow."
     )
 
-    appointment_id = st.selectbox(
-        "Select Appointment ID",
-        options=list(range(1, 11))
+    # Fetch actual appointments from PostgreSQL
+
+    appointments = load_appointments()
+
+    if appointments is None:
+        st.stop()
+
+    if not appointments:
+
+        st.warning(
+            "No appointments available in PostgreSQL."
+        )
+
+        st.info(
+            "Create an appointment before running the simulator."
+        )
+
+        st.stop()
+
+    # Display actual appointment records
+
+    appointment_options = {
+        (
+            f"ID: {item['id']} | "
+            f"{item['customer']} | "
+            f"{item['appliance']} | "
+            f"{item['date']} | "
+            f"{item['slot']}"
+        ): item["id"]
+
+        for item in appointments
+    }
+
+    selected_appointment = st.selectbox(
+        "Select Appointment",
+        options=list(appointment_options.keys()),
+    )
+
+    appointment_id = appointment_options[
+        selected_appointment
+    ]
+
+    selected_record = next(
+        item
+        for item in appointments
+        if item["id"] == appointment_id
+    )
+
+    # Customer information
+
+    st.divider()
+
+    st.subheader("Customer Information")
+
+    c1, c2 = st.columns(2)
+
+    c1.write(
+        f"**Customer:** {selected_record['customer']}"
+    )
+
+    c1.write(
+        f"**Phone:** {selected_record['phone']}"
+    )
+
+    c1.write(
+        f"**Appliance:** {selected_record['appliance']}"
+    )
+
+    c2.write(
+        f"**Appointment Date:** {selected_record['date']}"
+    )
+
+    c2.write(
+        f"**Original Slot:** {selected_record['slot']}"
+    )
+
+    c2.write(
+        f"**Current Status:** {selected_record['status']}"
     )
 
     st.divider()
 
-    st.subheader("Customer Response")
+    # Customer response
+
+    st.subheader("1. Customer Response")
 
     st.info(
-        "The calling agent asks the customer to confirm, "
-        "cancel, or reschedule their repair visit."
+        "Agent: Hello! Your repair visit is scheduled. "
+        "Reply 1 to confirm, 2 to cancel, "
+        "or 3 to reschedule."
     )
 
-    customer_details = st.text_area(
-        "Additional customer details (for confirmation/rescheduling)",
-        placeholder=(
-            "Example: Washing machine making noise. "
-            "Landmark: Near City Mall. "
-            "Preferred time: 2 PM."
-        )
+    action = st.radio(
+        "Select customer response",
+        [
+            "Confirm",
+            "Cancel",
+            "Reschedule",
+            "Wrong Input (7)",
+            "No Answer",
+            "Do Not Call",
+            "Safety Issue",
+        ],
     )
 
-    col1, col2, col3 = st.columns(3)
+    st.divider()
 
-    with col1:
-        confirm = st.button(
-            "1️⃣ Confirm Visit",
-            type="primary",
-            width="stretch"
+    # Customer details
+
+    st.subheader("2. Customer Details")
+
+    language = st.selectbox(
+        "Customer Language",
+        ["English", "Hindi"],
+        index=(
+            1 if selected_record["language"].lower() == "hi"
+            else 0
+        ),
+    )
+
+    appliance_options = [
+        "ac",
+        "washing_machine",
+        "refrigerator",
+        "fan",
+        "geyser",
+        "microwave",
+        "television",
+        "tubelight",
+    ]
+
+    current_appliance = selected_record["appliance"]
+
+    if current_appliance in appliance_options:
+        appliance_index = appliance_options.index(
+            current_appliance
+        )
+    else:
+        appliance_options.append(current_appliance)
+        appliance_index = len(appliance_options) - 1
+
+    appliance = st.selectbox(
+        "Appliance",
+        appliance_options,
+        index=appliance_index,
+    )
+
+    if language == "English":
+
+        problem_placeholder = (
+            "Example: AC is not cooling"
         )
 
-    with col2:
-        cancel = st.button(
-            "2️⃣ Cancel Visit",
-            width="stretch"
+        landmark_placeholder = "Near City Mall"
+
+    else:
+
+        problem_placeholder = (
+            "उदाहरण: फ्रिज ठंडा नहीं कर रहा है"
         )
 
-    with col3:
-        reschedule = st.button(
-            "3️⃣ Reschedule",
-            width="stretch"
-        )
+        landmark_placeholder = "सिटी मॉल के पास"
 
-    if confirm or cancel or reschedule:
+    problem = st.text_input(
+        "Appliance Problem",
+        placeholder=problem_placeholder,
+    )
 
-        if confirm:
-            reply = "1"
-            action = "Confirm"
+    landmark = st.text_input(
+        "Address Landmark",
+        value=selected_record["address"],
+        placeholder=landmark_placeholder,
+    )
 
-        elif cancel:
-            reply = "2"
-            action = "Cancel"
+    preferred_slot = st.selectbox(
+        "Preferred Time Slot",
+        [
+            "09:00-11:00",
+            "11:00-13:00",
+            "14:00-16:00",
+            "16:00-18:00",
+        ],
+    )
 
-        else:
-            reply = "3"
-            action = "Reschedule"
+    safety_issue = st.selectbox(
+        "Safety issue (if any)",
+        [
+            "None",
+            "Burning smell",
+            "Gas smell",
+            "Sparking",
+            "Smoke",
+        ],
+    )
 
-        replies = [reply]
+    st.caption(
+        "For confirmation, the original appointment slot "
+        "is retained unless another slot is requested. "
+        "For rescheduling, the preferred slot is used."
+    )
 
-        if action in ["Confirm", "Reschedule"] and customer_details.strip():
-            replies.append(customer_details.strip())
+    st.divider()
+
+    # Execute workflow
+
+    if st.button(
+        "🚀 Execute AI Workflow",
+        type="primary",
+        width="stretch",
+    ):
+
+        replies = []
+
+        if action == "Confirm":
+            replies = ["1"]
+
+        elif action == "Cancel":
+            replies = ["2"]
+
+        elif action == "Reschedule":
+            replies = ["3"]
+
+        elif action == "Wrong Input (7)":
+            replies = ["7", "8"]
+
+        elif action == "No Answer":
+            replies = []
+
+        elif action == "Do Not Call":
+            replies = ["Do not call me again"]
+
+        elif action == "Safety Issue":
+
+            replies = [
+                "1",
+                safety_issue if safety_issue != "None"
+                else "burning smell",
+            ]
+
+        # Add customer details
+
+        if action in ["Confirm", "Reschedule"]:
+
+            if not problem.strip():
+                st.warning(
+                    "Please enter the appliance problem."
+                )
+                st.stop()
+
+            if not landmark.strip():
+                st.warning(
+                    "Please enter the address landmark."
+                )
+                st.stop()
+
+            details_text = (
+                f"appliance: {appliance} | "
+                f"problem: {problem} | "
+                f"landmark: {landmark} | "
+                f"time: {preferred_slot}"
+            )
+
+            replies.append(details_text)
 
         try:
-            with st.spinner("🤖 AI agents processing customer response..."):
+
+            with st.spinner(
+                "Running LangGraph agents..."
+            ):
 
                 result = run_workflow(
                     appointment_id,
-                    replies
+                    replies,
                 )
 
-            st.session_state["last_result"] = result
+            st.session_state.last_result = result
 
-            st.success("Workflow executed successfully!")
+            st.session_state.last_action = action
 
-            st.subheader("Agent Decision")
-
-            st.write("**Customer Action:**", action)
-
-            st.write(
-                "**Final Outcome:**",
-                result.get("outcome", "Not available")
+            st.session_state.last_appointment_id = (
+                appointment_id
             )
 
-            st.write(
-                "**Decision Reason:**",
-                result.get("reason", "No reason available")
+            st.success(
+                "Workflow executed successfully!"
             )
-
-            if result.get("details"):
-                st.subheader("Extracted Customer Details")
-
-                st.json(result["details"])
-
-            st.subheader("Conversation Transcript")
-
-            for turn in result.get("turns", []):
-
-                if turn["role"] == "agent":
-                    st.info("🤖 Agent: " + turn["text"])
-
-                else:
-                    st.success("👤 Customer: " + turn["text"])
-
-            if result.get("urgent"):
-                st.error("⚠️ Urgent case: Human intervention required.")
 
         except Exception as error:
-            st.error(f"Workflow execution failed: {error}")
+
+            st.error(
+                f"Workflow execution failed: {error}"
+            )
+
+    # Workflow results
+
+    result = st.session_state.last_result
+
+    if (
+        result
+        and st.session_state.last_appointment_id
+        == appointment_id
+    ):
+
+        st.divider()
+
+        st.subheader("3. Agent Decision")
+
+        col1, col2 = st.columns(2)
+
+        col1.metric(
+            "Customer Action",
+            st.session_state.last_action,
+        )
+
+        col2.metric(
+            "Final Outcome",
+            result.get("outcome", "Unknown"),
+        )
+
+        st.write("**Decision Reason:**")
+
+        st.info(
+            result.get(
+                "reason",
+                "No reason available",
+            )
+        )
+
+        # Extracted details
+
+        details = result.get("details") or {}
+
+        if details:
+
+            st.subheader(
+                "4. Extracted Customer Details"
+            )
+
+            st.json(details)
+
+            if details.get("complete"):
+
+                st.success(
+                    "All required customer details extracted."
+                )
+
+            else:
+
+                st.warning(
+                    "Some details are missing. "
+                    "Human review may be required."
+                )
+
+        # Safety issue
+
+        if result.get("urgent"):
+
+            st.error(
+                "🚨 Urgent safety issue. "
+                "Human intervention required."
+            )
+
+        # Technician assignment
+
+        st.subheader(
+            "5. Technician Assignment"
+        )
+
+        st.write(
+            "**Technician ID:**",
+            result.get(
+                "technician_id",
+                "Not assigned",
+            ),
+        )
+
+        st.write(
+            "**Appointment Slot:**",
+            result.get(
+                "slot",
+                "Not assigned",
+            ),
+        )
+
+        # Transcript
+
+        st.subheader(
+            "6. Conversation Transcript"
+        )
+
+        for turn in result.get("turns", []):
+
+            if turn.get("role") == "agent":
+
+                st.info(
+                    "🤖 Agent: "
+                    + turn.get("text", "")
+                )
+
+            else:
+
+                st.success(
+                    "👤 Customer: "
+                    + turn.get("text", "")
+                )
+
+        # Download result
+
+        st.download_button(
+            "Download Workflow Result",
+            data=pd.Series(result).to_json(
+                force_ascii=False,
+                indent=4,
+            ),
+            file_name="calling_agent_result.json",
+            mime="application/json",
+        )
 
 
 # --------------------------------------------------
-# Call history page
+# Call History
 # --------------------------------------------------
+
 elif page == "Call History":
 
     st.title("📋 Call History")
 
-    selected_status = st.selectbox(
-        "Filter by response",
-        ["All"] + sorted(df["Response"].unique().tolist())
-    )
+    try:
 
-    filtered_df = df.copy()
+        from app.db.mongo import (
+            CALL_TRANSCRIPTS,
+            get_client,
+            get_database,
+        )
 
-    if selected_status != "All":
-        filtered_df = filtered_df[
-            filtered_df["Response"] == selected_status
-        ]
+        client = get_client()
 
-    st.dataframe(
-        filtered_df,
-        width="stretch",
-        hide_index=True
-    )
+        try:
 
-    st.caption(f"Showing {len(filtered_df)} call records.")
+            database = get_database(client)
+
+            records = list(
+                database[CALL_TRANSCRIPTS].find(
+                    {},
+                    {"_id": 0},
+                ).sort("appointment_id", 1)
+            )
+
+        finally:
+            client.close()
+
+        if records:
+
+            history_df = pd.DataFrame(records)
+
+            selected = st.selectbox(
+                "Filter by outcome",
+                ["All"] + sorted(
+                    history_df["outcome"]
+                    .fillna("Unknown")
+                    .unique()
+                    .tolist()
+                ),
+            )
+
+            if selected != "All":
+
+                history_df = history_df[
+                    history_df["outcome"] == selected
+                ]
+
+            st.dataframe(
+                history_df,
+                width="stretch",
+                hide_index=True,
+            )
+
+            st.caption(
+                f"Showing {len(history_df)} records."
+            )
+
+        else:
+
+            st.info(
+                "No call history found in MongoDB yet."
+            )
+
+    except Exception as error:
+
+        st.error(
+            f"Could not load call history: {error}"
+        )
 
 
 # --------------------------------------------------
-# Technician schedule page
+# Technician Schedule
 # --------------------------------------------------
+
 elif page == "Technician Schedule":
 
     st.title("🛠️ Technician Schedule")
 
-    schedule_df = df[
-        df["Technician"].str.startswith("Technician")
-    ][["Customer", "Technician", "Time Slot", "Response"]]
+    appointments = load_appointments()
 
-    if schedule_df.empty:
-        st.info("No technician visits are available.")
-    else:
+    if appointments is None:
+        st.stop()
+
+    if appointments:
+
+        schedule = pd.DataFrame(appointments)
+
+        schedule = schedule[
+            schedule["technician_id"].notna()
+        ]
+
         st.dataframe(
-            schedule_df,
-            use_container_width=True,
-            hide_index=True
+            schedule[
+                [
+                    "customer",
+                    "appliance",
+                    "technician_id",
+                    "date",
+                    "slot",
+                    "status",
+                ]
+            ],
+            width="stretch",
+            hide_index=True,
+        )
+
+    else:
+
+        st.info(
+            "No technician appointments found."
         )
 
 
 # --------------------------------------------------
-# Human handoff page
+# Human Handoff
 # --------------------------------------------------
+
 elif page == "Human Handoff":
 
-    st.title("🙋 Cases Requiring Human Attention")
+    st.title("🙋 Human Review Cases")
 
-    handoff_df = df[
-        df["Response"] == "Human handoff"
-    ]
+    try:
 
-    if handoff_df.empty:
-        st.success("There are no cases requiring human attention.")
-    else:
-        st.warning(
-            f"{len(handoff_df)} case(s) require human follow-up."
+        from app.db.models import Escalation
+        from app.db.postgres import get_sessionmaker
+
+        session = get_sessionmaker()()
+
+        try:
+
+            cases = (
+                session.query(Escalation)
+                .order_by(Escalation.id.desc())
+                .all()
+            )
+
+            handoff_records = [
+                {
+                    "Escalation ID": case.id,
+                    "Appointment ID": case.appointment_id,
+                    "Reason": case.reason,
+                    "Status": case.status,
+                }
+                for case in cases
+            ]
+
+        finally:
+
+            session.close()
+
+        if handoff_records:
+
+            st.warning(
+                f"{len(handoff_records)} human review cases."
+            )
+
+            st.dataframe(
+                pd.DataFrame(handoff_records),
+                width="stretch",
+                hide_index=True,
+            )
+
+        else:
+
+            st.success(
+                "No pending human review cases."
+            )
+
+    except Exception as error:
+
+        st.error(
+            f"Could not load human handoff records: {error}"
         )
 
-        st.dataframe(
-            handoff_df,
-            use_container_width=True,
-            hide_index=True
-        )
+
+# --------------------------------------------------
+# RAG Testing
+# --------------------------------------------------
+
+elif page == "RAG Testing":
+
+    st.title("📚 RAG Knowledge Assistant")
+
+    st.write(
+        "Ask questions about repair services, "
+        "service charges and appliance prices."
+    )
+
+    question = st.text_input(
+        "Enter your question",
+        placeholder="How much does AC repair cost?",
+    )
+
+    if st.button(
+        "🔍 Search Knowledge Base",
+        type="primary",
+    ):
+
+        if not question.strip():
+
+            st.warning(
+                "Please enter a question."
+            )
+
+        else:
+
+            try:
+
+                from app.rag.retriever import answer_question
+
+                with st.spinner(
+                    "Searching knowledge base..."
+                ):
+
+                    response = answer_question(question)
+
+                st.subheader("Agent Response")
+
+                st.write(
+                    response.get("answer")
+                )
+
+                st.write(
+                    "**Reason:**",
+                    response.get("reason", ""),
+                )
+
+                st.write(
+                    "**Sources:**",
+                    ", ".join(
+                        response.get("sources", [])
+                    ),
+                )
+
+                st.write(
+                    "**Retrieval score:**",
+                    response.get("score", "N/A"),
+                )
+
+                if response.get("escalate"):
+
+                    st.warning(
+                        "Human handoff required. "
+                        + response.get("reason", "")
+                    )
+
+                else:
+
+                    st.success(
+                        "Knowledge-base response retrieved."
+                    )
+
+                with st.expander(
+                    "Retrieved Documents"
+                ):
+
+                    st.write(
+                        response.get(
+                            "matched_document",
+                            response.get("sources", []),
+                        )
+                    )
+
+            except Exception as error:
+
+                st.error(
+                    f"RAG execution failed: {error}"
+                )
 
 
 # --------------------------------------------------
 # Footer
 # --------------------------------------------------
+
 st.divider()
+
 st.caption(
-    "Customer Calling Agent | Demo dashboard — sample data only"
+    "Customer Calling Agent | LangGraph | LangChain | "
+    "PostgreSQL | MongoDB | RAG | Demo"
 )

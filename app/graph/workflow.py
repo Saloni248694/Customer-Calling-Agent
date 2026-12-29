@@ -1,5 +1,5 @@
 
-"""LangGraph workflow connecting the three agents and saving results."""
+"""LangGraph workflow connecting agents and saving results."""
 
 import argparse
 import json
@@ -22,12 +22,17 @@ _workflow = None
 
 
 def route_after_calling(state: AgentState) -> str:
+    """Choose the next agent based on customer response."""
+
     outcome = state.get("outcome")
 
     if state.get("urgent"):
-        return "detail"
+        return "human_handoff"
 
-    if outcome in {"confirm", "reschedule"}:
+    if outcome == "confirm":
+        return "decision"
+
+    if outcome == "reschedule":
         return "detail"
 
     if outcome == "cancel":
@@ -40,13 +45,14 @@ def route_after_calling(state: AgentState) -> str:
 
 
 def route_after_detail(state: AgentState) -> str:
+    """Validate extracted details before making a decision."""
+
     details = state.get("details") or {}
 
-    if (
-        state.get("urgent")
-        or details.get("urgent")
-        or not details.get("complete")
-    ):
+    if state.get("urgent") or details.get("urgent"):
+        return "human_handoff"
+
+    if not details.get("complete"):
         return "human_handoff"
 
     return "decision"
@@ -56,37 +62,38 @@ def run_human_handoff(state: AgentState) -> dict:
     """Record unclear or urgent cases for human review."""
 
     details = state.get("details") or {}
-    urgent = bool(state.get("urgent") or details.get("urgent"))
+
+    urgent = bool(
+        state.get("urgent") or details.get("urgent")
+    )
+
     outcome = state.get("outcome")
 
     if urgent:
         reason = (
             "Urgent safety issue reported. "
-            "A person must review this call before technician assignment."
+            "Human review is required before technician assignment."
         )
-        status = "escalated"
 
     elif outcome == "faq_unanswered":
         reason = state.get("reason") or (
             "FAQ answer unavailable. Human review is required."
         )
-        status = None
 
     elif outcome == "wrong_input":
         reason = (
-            "The customer gave two invalid replies. "
+            "Customer provided invalid replies. "
             "Human review is required."
         )
-        status = None
 
     else:
-        reason = (
-            "The appliance problem, landmark, or time slot was unclear. "
+        reason = state.get("reason") or (
+            "Customer details are incomplete. "
             "Human review is required."
         )
-        status = None
 
     with session_scope() as session:
+
         appointment, _customer = load_booking(
             session,
             state["appointment_id"],
@@ -96,7 +103,7 @@ def run_human_handoff(state: AgentState) -> dict:
             session,
             appointment,
             reason,
-            status=status,
+            status="escalated" if urgent else None,
         )
 
         technician_id = appointment.technician_id
@@ -112,11 +119,12 @@ def run_human_handoff(state: AgentState) -> dict:
 
 
 def save_results(state: AgentState) -> dict:
-    """Save final booking state and call transcript."""
+    """Save final appointment state and call transcript."""
 
     outcome = state.get("outcome")
 
     with session_scope() as session:
+
         appointment, customer = load_booking(
             session,
             state["appointment_id"],
@@ -134,6 +142,7 @@ def save_results(state: AgentState) -> dict:
 
 
 def build_workflow():
+
     graph = StateGraph(AgentState)
 
     graph.add_node("calling", run_calling_agent)
@@ -172,6 +181,7 @@ def build_workflow():
 
 
 def get_workflow():
+
     global _workflow
 
     if _workflow is None:
@@ -180,10 +190,15 @@ def get_workflow():
     return _workflow
 
 
-def run_workflow(appointment_id: int, replies: list[str]) -> dict:
+def run_workflow(
+    appointment_id: int,
+    replies: list[str],
+) -> dict:
+
     if get_llm_mode() != "mock":
         raise SettingsError(
-            "Set LLM_MODE=mock to run the text simulation without an API key."
+            "Set LLM_MODE=mock to run the text simulation "
+            "without an API key."
         )
 
     return get_workflow().invoke(
@@ -195,6 +210,7 @@ def run_workflow(appointment_id: int, replies: list[str]) -> dict:
 
 
 def main():
+
     parser = argparse.ArgumentParser(
         description="Simulate one customer call."
     )
@@ -230,6 +246,15 @@ def main():
                 indent=2,
             )
         )
+
+    print(
+        "Technician:",
+        result.get("technician_name")
+        or result.get("technician_id")
+        or "Not assigned",
+    )
+
+    print("Slot:", result.get("slot", "N/A"))
 
 
 if __name__ == "__main__":
